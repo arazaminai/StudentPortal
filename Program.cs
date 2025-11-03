@@ -131,16 +131,30 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 app.MapRazorPages();
 
-// ---------- Auto-migrate + seed roles/admin ----------
-using (var scope = app.Services.CreateScope())
+// ---------- Auto-migrate + seed roles/admin (with simple retry) ----------
+var maxAttempts = 10;
+var delay = TimeSpan.FromSeconds(5);
+for (int attempt = 1; attempt <= maxAttempts; attempt++)
 {
-    var services = scope.ServiceProvider;
-    var db = services.GetRequiredService<ApplicationDbContext>();
-    await db.Database.MigrateAsync();
+    try
+    {
+        using var scope = app.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var db = services.GetRequiredService<ApplicationDbContext>();
+        await db.Database.MigrateAsync();
 
-    var roleMgr = services.GetRequiredService<RoleManager<IdentityRole>>();
-    var userMgr = services.GetRequiredService<UserManager<ApplicationUser>>();
-    await IdentitySeed.SeedRolesAndAdminAsync(roleMgr, userMgr);
+        var roleMgr = services.GetRequiredService<RoleManager<IdentityRole>>();
+        var userMgr = services.GetRequiredService<UserManager<ApplicationUser>>();
+        await IdentitySeed.SeedRolesAndAdminAsync(roleMgr, userMgr);
+
+        break; // Success
+    }
+    catch (Exception ex)
+    {
+        if (attempt == maxAttempts) throw;
+        app.Logger.LogWarning(ex, "DB not ready, attempt {Attempt}/{MaxAttempts}. Retrying in {Delay}s...", attempt, maxAttempts, delay.TotalSeconds);
+        await Task.Delay(delay);
+    }
 }
 
 app.Run();
