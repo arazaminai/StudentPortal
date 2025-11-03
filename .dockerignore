@@ -1,0 +1,22 @@
+**/[Bb]in/
+**/[Oo]bj/
+**/.vs/
+**/.vscode/
+**/.idea/
+**/.git/
+**/.gitignore
+**/*.user
+**/*.suo
+**/*.csproj.user
+**/*.tsbuildinfo
+**/node_modules/
+**/npm-debug.log
+**/yarn-error.log
+
+# Build outputs
+**/out/
+**/publish/
+
+# Docker-related
+Dockerfile*
+docker-compose*.yml

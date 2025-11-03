@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  web:
+    build: .
+    container_name: pgrsms-web
+    ports:
+      - "8080:8080" # host:container
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      # Override the connection string for containerized SQL Server
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=PgrsmsDb;User=sa;Password=Your_password123;TrustServerCertificate=True;MultipleActiveResultSets=true
+      # Persist DataProtection keys across restarts
+      - DATAPROTECTION_KEYS_DIRECTORY=/keys
+    volumes:
+      - dp_keys:/keys
+      - uploads:/app/wwwroot/Uploads
+    depends_on:
+      - sqlserver
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: pgrsms-sql
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=Your_password123
+      - MSSQL_PID=Express
+    ports:
+      - "14333:1433" # expose as 14333 on host to avoid local conflicts
+    volumes:
+      - mssql_data:/var/opt/mssql
+
+volumes:
+  dp_keys:
+  mssql_data:
+  uploads:
